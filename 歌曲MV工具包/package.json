@@ -1,0 +1,17 @@
+{
+  "name": "song-mv-toolkit",
+  "version": "0.1.0",
+  "description": "歌曲MV工具包：拉片、分镜提示词、卡点对比、Remotion 代码出片",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
