@@ -8,7 +8,7 @@
 // 给 AI 助手用的单项操作（必须先问过用户、得到同意再运行）：
 //   --use-python <python 路径 | uv>         记下用哪个 Python 运行脚本
 //   --use-remotion <文件夹>                 共用这个文件夹里已经装好的 Remotion（版本必须一致）
-//   --install python-deps | uv | remotion | browser | skills
+//   --install python-deps | uv | remotion | browser | skills | whisper（可选：逐字对齐歌词，约 1.6GB，可加 --model small）| demucs（可选：音乐分轨，约 1.4GB，要先有 uv）
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -59,6 +59,10 @@ const INSTALL = {
   remotion: () => sh(WIN ? 'cmd' : NPM, WIN ? ['/c', 'npm', 'install', `--registry=${E.NPM_REG}`] : ['install', `--registry=${E.NPM_REG}`]),
   browser: () => sh(process.execPath, [path.join(E.KIT, 'tools', 'ensure-browser.mjs')]),
   skills: () => sh(process.execPath, [path.join(E.KIT, 'tools', 'install-skills.mjs')]),
+  // 可选：逐字对齐歌词用的语音识别（whisper.cpp + 模型，默认 large-v3-turbo 约 1.6GB）；--model small 可换小模型
+  whisper: () => sh(process.execPath, [path.join(E.KIT, 'tools', 'install-whisper.mjs'), ...(opt('--model') ? ['--model', opt('--model')] : [])]),
+  // 可选：音乐分轨（Demucs，PyTorch CPU 版，独立的 Python 3.12 环境，约 1.4GB）；music-map.py 用它把歌拆成鼓 / 贝斯 / 人声 / 其他
+  demucs: () => sh(process.execPath, [path.join(E.KIT, 'tools', 'install-demucs.mjs')]),
 };
 
 // ---------- 单项操作模式（给 AI 助手） ----------
@@ -159,6 +163,14 @@ if (R.python.using === 'uv' && !CHECK && !E.uvDepsCached()) {
   if (await ask('Python 依赖（预先下载）')) sh('uv', ['run', '-q', '--default-index', E.PYPI, '--with', 'imageio-ffmpeg', '--with', 'numpy', '--with', 'pillow', 'python', '-I', '-c', 'print("ok")']);
 }
 
+// 可选组件（不影响基本功能，要用时 AI 助手先问你再装）
+{
+  const cfg = E.readCfg();
+  R.optional = { whisper: !!(cfg.whisper?.exe && fs.existsSync(cfg.whisper.exe)), demucs: !!(cfg.demucs?.python && fs.existsSync(cfg.demucs.python)) };
+  info('可选：逐字对齐歌词（whisper）' + (R.optional.whisper ? '已装' : '没装（要用时：node tools/setup.mjs --install whisper，约 1.6GB）'));
+  info('可选：音乐分轨（Demucs）' + (R.optional.demucs ? '已装' : '没装（要用时：node tools/setup.mjs --install demucs，约 1.4GB；不装时 music-map.py 用频段近似）'));
+}
+
 // 4. Remotion
 title('4/7 Remotion 动画引擎（代码出片用）');
 let deps = E.findDeps();
@@ -215,10 +227,10 @@ title('7/7 让 AI 认得这个工具包');
 if (R.ai['Claude Code']) {
   R.skills = E.skillsState();
   const bad = R.skills.filter(([, s]) => s !== 'ok');
-  if (!bad.length) ok('4 个 skill 已装进 Claude Code');
+  if (!bad.length) ok('song-mv 技能已装进 Claude Code');
   else {
     for (const [n, s] of bad) miss(`${n}（${s}）`);
-    info('将把 skills 文件夹里的 4 个 skill 复制到 ' + path.join(os.homedir(), '.claude', 'skills') + '，并记下工具包位置');
+    info('将把 skills 文件夹里的 song-mv 技能复制到 ' + path.join(os.homedir(), '.claude', 'skills') + '，并记下工具包位置');
     if (await ask('Claude Code 的 skill')) { if (INSTALL.skills()) ok('skill 已安装'); else skipped.push('skill'); } else skipped.push('Claude Code 的 skill');
   }
 }

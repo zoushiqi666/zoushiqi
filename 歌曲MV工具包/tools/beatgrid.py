@@ -4,6 +4,9 @@
 #       再看 4 拍一组里哪一个相位的低频最重，定为小节强拍
 # 范围给窄一点更快更准（先粗测一次，看结果再在 ±5 BPM 内精测）。注意半速 / 倍速：70 和 140 都可能“对得上”，按听感选
 # 结果写进代码：import { beatGrid } from 'lib/rhythm/beat.js'; const GRID = beatGrid(bpm, beat0);
+# 截取了片段时加 --offset 秒（成片 0 秒对应原曲第几秒）：json 里多一个 film，是成片时间的网格
+#   film.beat0 = 成片里第一个小节强拍（0 ≤ beat0 < 一小节），直接写进代码 beatGrid(bpm, film.beat0)，GRID.bar(n) 就是强拍；
+#   snap.py 读到 film 会自动按成片时间检查
 import sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')  # 中文输出不乱码
 import sys, json, subprocess
@@ -23,6 +26,9 @@ def ffmpeg_exe():
         raise SystemExit('找不到 ffmpeg：请运行 node tools/setup.mjs 检查（会问你要不要补装 imageio-ffmpeg）')
 
 
+OFFSET = None
+if '--offset' in sys.argv:
+    i = sys.argv.index('--offset'); OFFSET = float(sys.argv[i + 1]); del sys.argv[i:i + 2]
 src = sys.argv[1]
 lo = float(sys.argv[2]) if len(sys.argv) > 2 else 60
 hi = float(sys.argv[3]) if len(sys.argv) > 3 else 200
@@ -78,5 +84,14 @@ lowv = [low[np.clip((beats * SR / HOP).round().astype(int), 0, n - 1)][k::4].mea
 down = int(np.argmax(lowv))
 print(f'BPM {bpm:.2f}  每拍 {per:.4f}s  第0拍 {ph:.3f}s  小节强拍从第 {down} 拍起（{beats[down]:.3f}s）')
 print('强拍：', ' '.join(f'{b:.2f}' for b in beats[down::4]))
-json.dump({'bpm': round(float(bpm), 3), 'beat': round(per, 5), 'beat0': round(float(ph), 4), 'downFrom': down, 'down0': round(float(beats[down]), 4)}, open(out, 'w'))
+res = {'bpm': round(float(bpm), 3), 'beat': round(per, 5), 'beat0': round(float(ph), 4), 'downFrom': down, 'down0': round(float(beats[down]), 4)}
+if OFFSET is not None:
+    bar = per * 4
+    fd = (float(beats[down]) - OFFSET) % bar
+    fb = (float(ph) - OFFSET) % per
+    res['offset'] = OFFSET
+    res['film'] = {'beat0': round(fd, 4), 'downFrom': 0, 'firstBeat': round(fb, 4)}
+    print(f'成片时间（原曲 {OFFSET} = 成片 0）：第一拍 {fb:.3f}s，第一个小节强拍 {fd:.3f}s → 代码里写 beatGrid({bpm:.2f}, {fd:.3f})')
+    print('成片强拍：', ' '.join(f'{fd + k * bar:.2f}' for k in range(12)))
+json.dump(res, open(out, 'w', encoding='utf-8'))
 print('→', out)

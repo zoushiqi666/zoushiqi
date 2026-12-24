@@ -8,6 +8,7 @@
 import { clamp, ease } from '../core/util.js';
 import { off } from '../core/canvas.js';
 import { TRANSITIONS } from './index.js';
+import './more.js'; // 注册转场 2.0（flyThrough、pageTurn、popUp…）
 
 export function makeTimeline(shots, trans) {
   const render = (name, i, t) => { const [c, x] = off(name); shots[i][1](x, t); return c; };

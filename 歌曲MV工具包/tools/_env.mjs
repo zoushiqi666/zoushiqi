@@ -158,14 +158,27 @@ export function aiTools() {
   const has = (cmd, dir) => !!which(cmd) || (dir && fs.existsSync(path.join(home, dir)));
   return { 'Claude Code': has('claude', '.claude'), Codex: has('codex', '.codex'), 'Gemini CLI': has('gemini', '.gemini'), Cursor: has('cursor', '.cursor'), Trae: has('trae', '.trae') };
 }
-export const SKILLS = ['song-mv-pipeline', 'mv-storyboard', 'mv-review-sync', 'mv-remotion-render'];
+export const SKILLS = ['song-mv'];
+export const OLD_SKILLS = ['song-mv-pipeline', 'mv-storyboard', 'mv-review-sync', 'mv-remotion-render'];
+// 技能文件夹里所有文件（相对路径 → 内容），用来判断装的是不是最新版（SKILL.md 和 references 都要一致）
+function skillFiles(dir) {
+  const out = {};
+  const walk = (d, rel) => { for (const n of fs.readdirSync(d)) { const p = path.join(d, n), r = rel ? rel + '/' + n : n; if (fs.statSync(p).isDirectory()) walk(p, r); else if (n !== 'kit-path.txt') out[r] = fs.readFileSync(p, 'utf8'); } };
+  walk(dir, '');
+  return out;
+}
 export function skillsState() {
   const dst = path.join(os.homedir(), '.claude', 'skills');
-  return SKILLS.map((s) => {
-    const f = path.join(dst, s, 'SKILL.md');
-    if (!fs.existsSync(f)) return [s, '未安装'];
-    if (fs.readFileSync(f, 'utf8') !== fs.readFileSync(path.join(KIT, 'skills', s, 'SKILL.md'), 'utf8')) return [s, '不是最新版'];
-    let p = ''; try { p = fs.readFileSync(path.join(dst, s, 'kit-path.txt'), 'utf8').trim(); } catch {}
+  const res = SKILLS.map((s) => {
+    const d = path.join(dst, s);
+    if (!fs.existsSync(path.join(d, 'SKILL.md'))) return [s, '未安装'];
+    const a = skillFiles(d), b = skillFiles(path.join(KIT, 'skills', s));
+    const same = Object.keys(a).length === Object.keys(b).length && Object.keys(b).every((k) => a[k] === b[k]);
+    if (!same) return [s, '不是最新版'];
+    let p = ''; try { p = fs.readFileSync(path.join(d, 'kit-path.txt'), 'utf8').trim(); } catch {}
     return p === KIT ? [s, 'ok'] : [s, '记录的工具包位置不对'];
   });
+  // 旧版工具包装的 4 个技能（已合并进 song-mv）还在的话，提示重新安装时顺手移除
+  for (const s of OLD_SKILLS) if (fs.existsSync(path.join(dst, s, 'kit-path.txt'))) res.push([s, '旧版技能，已合并进 song-mv，重新安装时会移除']);
+  return res;
 }

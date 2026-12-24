@@ -11,7 +11,8 @@ export let LYR_ON = true;
 export function setLyricsOn(on) { LYR_ON = on; }
 export function lyricsOn() { return LYR_ON; }
 // 字卡：米白厚纸片（底下一层深一点的纸边 = 厚度），字号放大到 84px
-export function paperCard(ctx, cx, cy, s, ch, bg, rot, sc, seed) {
+//   fg 字的颜色（默认深棕；红纸片用米白）
+export function paperCard(ctx, cx, cy, s, ch, bg, rot, sc, seed, fg = '#2b2420') {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sc, sc);
   const r = rng(seed), h = s / 2, p = new Path2D();
   const jit = () => (r() - 0.5) * Math.max(1.5, s * 0.03);
@@ -24,7 +25,7 @@ export function paperCard(ctx, cx, cy, s, ch, bg, rot, sc, seed) {
   ctx.save(); ctx.translate(s * 0.07, s * 0.1); ctx.fillStyle = 'rgba(40,25,15,0.3)'; ctx.fill(p); ctx.restore();
   ctx.save(); ctx.translate(s * 0.025, s * 0.045); ctx.fillStyle = mix(bg, '#8a7258', 0.35); ctx.fill(p); ctx.restore();
   ctx.fillStyle = bg; ctx.fill(p); ctx.lineWidth = Math.max(1.2, s * 0.02); ctx.strokeStyle = rgba(PAL.ink, 0.4); ctx.stroke(p);
-  ctx.font = `bold ${Math.round(s * 0.62)}px ${SONG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2b2420'; ctx.fillText(ch, 0, s * 0.04);
+  ctx.font = `bold ${Math.round(s * 0.62)}px ${SONG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = fg; ctx.fillText(ch, 0, s * 0.04);
   ctx.restore();
 }
 // o: x,y 第一行顶部中心；size；rows 每行字数；sizes {序号: 倍数}；hi 黄底序号；drop 砸入序号；cols 竖排 [[x, y顶, 字数]]；

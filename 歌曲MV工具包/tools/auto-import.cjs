@@ -31,6 +31,10 @@ const ORDER = ['core/stage.js', 'core/util.js', 'core/common.js', 'core/canvas.j
   'effects/paint.js', 'effects/fireworks.js', 'effects/ripple.js', 'effects/tear.js',
   'props/puzzle.js', 'props/items.js', 'props/ribbon.js', 'scenes/elements.js', 'scenes/backdrops.js',
   'characters/pose.js', 'characters/layer.js', 'characters/accessories.js', 'characters/duo-pot.js', 'characters/xiaobai.js', 'characters/duo.js', 'characters/parts.js', 'lyrics/cards.js'];
+// 不自动导入的：motion.js 固定用 M；chibi 的画法本体和画布层（名字太泛，镜头里用 chibi.js / presets.js）
+const SKIP = ['characters/motion.js', 'characters/chibi/draw.js', 'characters/chibi/svg-canvas.js'];
+// 上面没列到的模块（比如 scenes/presets.js、scenes/oldtown.js、lyrics/track.js、以后新加的）自动接在后面，不会漏
+(function walk(d, rel) { for (const n of fs.readdirSync(d).sort()) { const p = path.join(d, n), r = rel ? rel + '/' + n : n; if (fs.statSync(p).isDirectory()) walk(p, r); else if (/.js$/.test(n) && !SKIP.includes(r) && !ORDER.includes(r)) ORDER.push(r); } })(LIB, '');
 const exportsOf = (rel) => {
   const s = fs.readFileSync(path.join(LIB, rel), 'utf8');
   const names = [];

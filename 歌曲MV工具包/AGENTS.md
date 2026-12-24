@@ -26,16 +26,24 @@
    - Remotion 个人免费，公司商用要看 https://www.remotion.dev/docs/license 。
 6. **Python 脚本一律用** `node <工具包>/tools/py.mjs <脚本名.py> 参数` 运行。它会自动用电脑上已有的 Python，没有能用的就用 uv。
 
-## 二、做 MV 的流程（详细做法在 skills 文件夹里，是普通的 Markdown，按顺序读）
-| 文档 | 什么时候读 |
-|---|---|
-| `skills/song-mv-pipeline/SKILL.md` | 总流程：问清需求 → 分析 / 设计 → 卡点数据 → 提示词 → 出片 → 对比审查 → 修改。每个阶段做完停下来给用户看 |
-| `skills/mv-storyboard/SKILL.md` | 拉片、设计分镜、写独立版提示词（可选：AI 视频逐镜提示词 + 剪映拼接表） |
-| `skills/mv-review-sync/SKILL.md` | 节拍网格、逐字对时、卡点检查、成片和参考片并排对比报告 |
-| `skills/mv-remotion-render/SKILL.md` | 用代码积木（`lib/`）写动画、渲染检查帧、出成片 / 封面 / 发布文案、换角色 |
+## 二、做 MV 的流程（详细做法在 skills/song-mv 里，是普通的 Markdown）
+先读 `skills/song-mv/SKILL.md`：它有“用户说什么 → 读哪篇”的表、全流程（导演构思 → 分镜 → 卡点数据 → 提示词 → 出片 → 审查 → 修改，每个阶段做完停下来给用户看）和全程规矩。然后按阶段只读需要的那篇：
 
-- 这些文档里的 `<工具包>` 就是本文件夹。“本 skill 文件夹里的 kit-path.txt”是给 Claude Code 用的，其他 AI 忽略这一句即可。
-- 模板在 `templates/`，代码积木说明在 `lib/说明.md`，完整示例在 `examples/把回忆拼好给你/`（小白与朵是示例角色，用户做自己的片子时要换成用户的角色）。
+| 文档（`skills/song-mv/references/`） | 什么时候读 |
+|---|---|
+| `0-环境与素材.md` | 第一次用、缺软件、要素材清单 |
+| `1-导演构思.md` | 导演方案：这首歌怎么拍、结构、声画关系、动效风格 |
+| `2-调度与蒙太奇.md` | 角色行动、景别机位、运镜、镜头怎么接、可选特效元素 |
+| `3-分镜与提示词.md` | 拉片、设计分镜、写独立版提示词 |
+| `4-节拍与剪辑.md` | 测节拍、逐字对时、卡点、剪辑节奏、转场选择 |
+| `5-代码出片.md` | 用代码积木（`lib/`）写动画、出成片 / 封面 / 发布文案、换角色 |
+| `6-动作手感.md` | 动画僵、飘、廉价时：缓动、时长、错开 |
+| `7-对比审查.md` | 和参考片并排对比、原创逐镜自查 |
+| `8-AI视频版.md` | 给 AI 视频工具的逐镜提示词、剪映拼接表 |
+| `经验.md` | 两支片子踩过的坑 |
+
+- 这些文档里的 `<工具包>` 就是本文件夹。“本技能文件夹里的 kit-path.txt”是给 Claude Code 用的，其他 AI 忽略这一句即可。
+- 模板在 `templates/`，代码积木说明在 `lib/说明.md`，完整示例在 `examples/`：`把回忆拼好给你/`（复刻路线）、`程艾影/`（原创路线，带导演方案）。小白与朵是示例角色，用户做自己的片子时要换成用户的角色。
 
 ## 三、环境命令速查
 | 要做什么 | 命令 |
@@ -48,9 +56,16 @@
 | 用户同意装 uv（官方脚本） | `node <工具包>/tools/setup.mjs --install uv` |
 | 用户同意装 Remotion（npm 官方源，约 1GB，装在工具包的 node_modules） | `node <工具包>/tools/setup.mjs --install remotion` |
 | 用户同意下载渲染用浏览器（Google 官方 Chrome for Testing，约 130MB） | `node <工具包>/tools/setup.mjs --install browser` |
-| 用户用 Claude Code、同意装 skill | `node <工具包>/tools/setup.mjs --install skills` |
+| 用户用 Claude Code、同意装技能（song-mv） | `node <工具包>/tools/setup.mjs --install skills` |
+| 用户同意装可选的语音识别（原创 MV 逐字对齐歌词用；whisper.cpp + 模型约 1.6GB，`--model small` 约 470MB） | `node <工具包>/tools/setup.mjs --install whisper` |
+| 用户同意装可选的音乐分轨（Demucs + PyTorch CPU 版，约 1.4GB，要先有 uv） | `node <工具包>/tools/setup.mjs --install demucs` |
+| 原创 MV：从歌曲音频逐字对齐歌词 | `node <工具包>/tools/py.mjs align-lyrics.py <音频> <歌词.lrc/.txt/带内嵌歌词的.mp3> <输出.json> --from 秒 --to 秒 --offset 秒` |
+| 只读出 MP3 里内嵌的歌词 | `node <工具包>/tools/py.mjs align-lyrics.py <歌曲.mp3> --dump-lrc <歌词.lrc>` |
+| 截取片段的节拍网格（同时给出成片时间） | `node <工具包>/tools/py.mjs beatgrid.py <音频> [最低BPM] [最高BPM] <输出.json> --offset 秒` |
+| 音乐地图（分轨：鼓 / 贝斯 / 人声 / 其他，画面各跟各的乐器） | `node <工具包>/tools/py.mjs music-map.py <歌曲> <作品>/数据 --from 秒 --to 秒` |
+| 成片体检（平不平：分轨卡点、整屏反应、死角、前 3 秒） | `node <工具包>/tools/py.mjs vibe-check.py <成片.mp4> <作品>/数据/music.json <体检.html> [--compare 旧版.mp4]` |
 | 新建作品文件夹 | `node <工具包>/tools/new-work.mjs <作品文件夹>` |
-| 渲染检查帧 / 封面 / 成片 | `node <工具包>/tools/render.mjs <作品文件夹> look <秒…>`；`still <封面.png>`；`render <成片.mp4> --music <原曲>` |
+| 渲染检查帧 / 封面 / 成片 | `node <工具包>/tools/render.mjs <作品文件夹> look <秒…>`；`still <封面.png>`；`render <成片.mp4> --music <原曲>`（默认显卡加速；没有显卡加 `--gl swangle`） |
 | 运行 Python 脚本 | `node <工具包>/tools/py.mjs <脚本名.py> 参数`（脚本列表见 `tools/说明.md`） |
 
 - 电脑上连 Node.js 都没有时，`setup.mjs` 跑不起来。
@@ -60,7 +75,8 @@
   - 也可以让用户自己从官网下载安装。
 - 也可以请用户自己双击 `安装.bat`（Windows），或在终端运行 `bash 安装.sh`（Mac / Linux）。它们会逐项询问。
 
-## 四、产出要求（摘要，细节见各 SKILL.md）
+## 四、产出要求（摘要，细节见 skills/song-mv）
+- **默认画面**（用户定的，SKILL.md“不平淡”那一条）：平面场景 + 人物叠加（剪纸白边、脚下影子，不虚化、不加纹理，低配电脑也能跑）、分轨驱动不整屏闪、两级字卡 + 关键词词义特效（AI 直接定关键词）、道具扫屏 / 撕纸 / 白雾转场、正面踩步走路（不画侧面）、不铺飘的粒子、开场 3 秒要猛、角色每句有小动作、30fps。作品骨架已经接好。
 - 时间一律写成成片时间，精确到 0.01 秒；颜色给色值；大小给像素。
 - 每一版另存（v1、v2…），不覆盖旧版；每一版的发布文案写“这一版改了什么”。
 - 渲染后用读图工具逐张看检查帧，对照提示词自查，不要没看就说做好了。

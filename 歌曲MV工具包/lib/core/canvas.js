@@ -2,7 +2,8 @@
 import { W, H } from './stage.js';
 
 export const OFFS = {};
-export function newCanvas() { return typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H }); }
+// 优先用页面里的 canvas（SVG 滤镜 url(#…) 只在页面 canvas 上生效，比如线条微颤）；没有页面时才用 OffscreenCanvas
+export function newCanvas() { return typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: W, height: H }) : new OffscreenCanvas(W, H); }
 export function off(name) {
   let c = OFFS[name];
   if (!c || c.width !== W || c.height !== H) c = OFFS[name] = newCanvas(); // 画布尺寸变了就重建
